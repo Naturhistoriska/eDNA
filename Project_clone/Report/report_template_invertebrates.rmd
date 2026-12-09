@@ -53,7 +53,7 @@ projectId <- "XXX-20XX" # Diarienummer assigned to this project
 authorName <- "FIRST LAST" # Name of the author of this report
 
 clientName <- "klient" # The name of the client
-blastDate <- "MONTH 202X" # Which month the blast search was performed
+blastDate <- "MONTH 20XX" # Which month the blast search was performed
 sampleCutoff <- "0,1" # Within sample cutoff
 targetGroup <- "evertebrater" # group of organism focused on
 
@@ -133,9 +133,9 @@ FixPercent <- function(inNumber) {
 }
 
 sortColsNumerically <- function(inDataFrame, skipCols = c()) {
-  sampleCols <- inDataFrame[, -skipCols, drop = FALSE]
-  cbind(inDataFrame[, skipCols, drop = FALSE],
-        sampleCols[, order(as.numeric(gsub("[^0-9]+", "", colnames(sampleCols)))), drop = FALSE])
+  speciesCounts <- inDataFrame[, !(colnames(inDataFrame) %in% skipCols), drop = FALSE]
+  cbind(inDataFrame[, colnames(inDataFrame) %in% skipCols, drop = FALSE],
+        speciesCounts[, order(as.numeric(gsub("[^0-9]+", "", colnames(speciesCounts)))), drop = FALSE])
 }
 
 # Load and modify data:
@@ -147,7 +147,8 @@ groupSeqs98 <- sampleMetaData$groupSeqs98
 groupResults <- readRDS("allResultsInv.rds")
 groupSpecies <- groupResults$Species # the only taxonomic source used in this report
 
-groupSpecies <- sortColsNumerically(groupSpecies, skipCols = c(1:9))
+nonDataCols <- c("RedList", "Swedish", "Latin", "Genus", "Family", "Order", "Class", "Phylum", "Kingdom", "Superkingdom")
+groupSpecies <- sortColsNumerically(groupSpecies, skipCols = nonDataCols)
 
 # groupData <- cbind(groupData[, c(1, 2)], groupData[, -c(1, 2)][, order(as.numeric(gsub("[^0-9]+", "", colnames(groupData)[-c(1, 2)])))])
 # groupSpecies <- cbind(groupData$Latin, groupData$Swedish)
@@ -156,6 +157,7 @@ groupSpecies <- sortColsNumerically(groupSpecies, skipCols = c(1:9))
 # lägg in figurer över ASV-diversitet?
 
 # add a settings file and generate everything outside of this document?
+
 
 # Number of distinct taxa at each rank, ignoring unassigned ("unknown") ranks
 CountRank <- function(x) length(unique(x[!is.na(x) & x != "unknown"]))
@@ -179,7 +181,7 @@ if(speciesNo > 60) { # if there are more than 60 taxa in species results
   nTopString <- ""
 }
 
-samplesNo <- ncol(groupSpecies) - 9 # Number of samples analysed
+samplesNo <- ncol(groupSpecies[, !(colnames(groupSpecies) %in% nonDataCols)]) # Number of samples analysed
 if(samplesNo > 7) {
   figHeight <- 8.5
   sampleText <- "över varje prov"
@@ -271,13 +273,14 @@ Se tabell 2 för sammanfattning över samtliga identifierade ordningar av
 organismer.
 
 ```{r tab2, echo=FALSE}
+
 # Summary per order: taxonomic richness, detection frequency and read share
-sampleCols <- groupSpecies[, -c(1:9), drop = FALSE]
-totalReads <- sum(sampleCols)
+speciesCounts <- groupSpecies[, !(colnames(groupSpecies) %in% nonDataCols), drop = FALSE]
+totalReads <- sum(speciesCounts)
 
 # split(seq_len(nrow(groupSpecies)), groupSpecies$Order) to group lines by order
 summaryList <- lapply(split(seq_len(nrow(groupSpecies)), groupSpecies$Order), function(idx) {
-  orderCounts <- sampleCols[idx, , drop = FALSE]
+  orderCounts <- speciesCounts[idx, , drop = FALSE]
   data.frame(
     Klass = groupSpecies$Class[idx[1]],
     Ordning = groupSpecies$Order[idx[1]],
@@ -293,7 +296,7 @@ orderSummary <- orderSummary[order(-orderSummary$Andel), ]
 orderSummary$Andel <- ifelse(orderSummary$Andel < 0.1, "<0,1",
                              formatC(orderSummary$Andel, format = "f", digits = 1, decimal.mark = ","))
 colnames(orderSummary) <- c("Klass", "Ordning", "Familjer", "Släkten", "Arter/OTU",
-                            paste0("Prover (av ", ncol(sampleCols), ")"),
+                            paste0("Prover (av ", ncol(speciesCounts), ")"),
                             "Andel av sekvenser (\\%)")
 
 kable(orderSummary, "latex", row.names = FALSE,
@@ -336,10 +339,8 @@ FractionPlotGG <- function(data, species, col) {
 # if figure is too tall or short, change to either fig.height=7 or fig.height=14 on above line
 library(MetAlPipe)
 
-# Prepare the count data: sequences per order, summed from the species table
-speciesCounts <- groupSpecies[, -c(1:9), drop = FALSE]
-
 # knownOrder <- !is.na(groupSpecies$Order) & groupSpecies$Order != "unknown" # if unknowns are undesired
+speciesCounts <- groupSpecies[, !(colnames(groupSpecies) %in% nonDataCols), drop = FALSE]
 knownOrder <- !is.na(groupSpecies$Order) # take a boolean of all non NA orders
 
 groupCounts <- rowsum(speciesCounts[knownOrder, , drop = FALSE], groupSpecies$Order[knownOrder]) # group rowsums based on orders
@@ -357,8 +358,8 @@ FractionPlotGG(groupCounts, orderNames, orderPalette)
 ```{r fig2, echo=FALSE, fig.height=figHeight, fig.width=6.7, fig.cap=paste0("Mångfald av ", targetGroup, " i ", sampleWordDefinitive, ", beräknad på samtliga identifierade taxa. Från vänster: antal detekterade taxa, uppdelat på ordning; Shannons diversitetsindex (H'); Simpsons diversitetsindex (1 - D); samt antal identifierade sekvenser i varje prov (k = tusen), som visar sekvenseringsdjup. Ett högre diversitetsindex indikerar större mångfald i provet. Indexen bygger på antal sekvenser och bör ses som semikvantitativa då metabarcodingdata har en koppling men ej ett 1:1-förhållande till biomassa.")}
 library(ggplot2)
 
-speciesCounts <- groupSpecies[, -c(1:9), drop = FALSE]
-
+# Prepare the count data: sequences per order, summed from the species table
+speciesCounts <- groupSpecies[, !(colnames(groupSpecies) %in% nonDataCols), drop = FALSE]
 sampleLevels <- colnames(speciesCounts)
 sampleLevels <- sampleLevels[order(suppressWarnings(as.numeric(gsub("\\D", "", sampleLevels))), sampleLevels)]
 
@@ -420,9 +421,8 @@ ggplot() +
 ```{r fig3, echo=FALSE, fig.height=8.5, fig.width=6.7, fig.cap=paste0("Relativ förekomst av ", nTopString, "taxa av ", targetGroup, " över ", sampleWordDefinitive, ". Färgen visar andelen av provets sekvenser (log10-skala, grå = ej detekterad). Taxa är grupperade efter ordning och sorterade efter totalt antal sekvenser.")}
 library(ggplot2)
 
-speciesCounts <- groupSpecies[, -c(1:9), drop = FALSE]
-
 # Percent of each sample's sequences (all taxa) so values are comparable across samples
+speciesCounts <- groupSpecies[, !(colnames(groupSpecies) %in% nonDataCols), drop = FALSE]
 speciesPct <- sweep(as.matrix(speciesCounts), 2, colSums(speciesCounts), "/") * 100
 
 topIdx <- head(order(rowSums(speciesCounts), decreasing = TRUE), nTop)
@@ -465,7 +465,7 @@ ggplot(heatData, aes(x = Prov, y = Taxon)) +
 
 ```{r fig_accum, echo=FALSE, results=FALSE, message=FALSE, fig.height=3, fig.width=6.7, fig.cap=paste0("A: Kumulativt antal taxa av ", targetGroup, " när fler prover läggs till (medelvärde av 100 slumpade provordningar, skuggat område visar standardavvikelsen). En kurva som planar ut tyder på att fler prover skulle ge få nya taxa medan en stigande kurva indikerar att mer prover tagna skulle leda till fler identifierade taxa. B: Antal detekterade taxa i varje prov i förhållande till antal sekvenser i provet. Ett mer linjärt förhållande indikerar att skillnader mellan prover kan förklaras med hjälp av sekvenseringsdjupsskillnader. C: Rarefaction curves för varje prov som visar det förväntade antalet taxa om ett mindre antal sekvenser hade analyserats. En kurva som planar ut indikerar att provet sekvenserats tillräckligt djupt för att fånga diversiteten i sekvenseringsbiblioteket. Om ett provs sista 10% sekvenser tillförde mer än 5% av dess taxa så har provets kurva rödmarkerats.")}
 
-speciesCounts <- groupSpecies[, -c(1:9), drop = FALSE]
+speciesCounts <- groupSpecies[, !(colnames(groupSpecies) %in% nonDataCols), drop = FALSE]
 comm <- t(as.matrix(speciesCounts)) # samples in rows, taxa in columns
 
 set.seed(6317)
@@ -527,6 +527,7 @@ fewSamples <- !enoughForNmds && nrow(comm) >= 2
 ```{r fig_nmds, eval=enoughForNmds, echo=FALSE, results=FALSE, message=FALSE, fig.height=4.5, fig.width=6.7, fig.cap=paste0("Likhet mellan prover i artsammansättning av ", targetGroup, ", visualiserad med NMDS (Non-metric MultiDimensional Scaling). Närliggande prover har liknande sammansättning. Vänster: Bray-Curtis-avstånd baserat på antal sekvenser. Höger: Jaccard-avstånd baserat på närvaro/frånvaro av arter. Ett lägre stressvärde innebär bättre överensstämmelse mellan avstånd i diagram och i ursprungligt data; värden under cirka 0,2 anses acceptabla. Färgen visar provets Shannon-diversitetsindex, där en högre siffra indikerar högre mångfald i det provet.")}
 library(ggplot2)
 
+speciesCounts <- groupSpecies[, !(colnames(groupSpecies) %in% nonDataCols), drop = FALSE]
 shannon <- apply(speciesCounts, 2, function(x) { p <- x[x > 0] / sum(x); -sum(p * log(p)) })
 
 set.seed(6317)
