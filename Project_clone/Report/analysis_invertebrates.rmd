@@ -111,15 +111,13 @@ data(compactNameDump, package = "MetAlPipe")
 data(compactNodeDump, package = "MetAlPipe")
 
 # Parse BLAST results, by default a minimum of 98% identity and 80% coverage is required to keep a hit (use filterConcatenated = TRUE if dada2 was run with justConcatenate = TRUE):
-blastResY98 <- MetAlPipe::BlastParse(yAll, paste0("y_", projId, primer1$Prefix, ".out"), minIdentity = 98, minCoverage = 80, excludeWithHit = "Wolbachia", filterConcatenated = TRUE)
+blastResY98 <- MetAlPipe::BlastParse(yAll, paste0("y_", projId, primer1$Prefix, ".out"), minIdentity = 98, minCoverage = 80, excludeWithHit = "Wolbachia", filterConcatenated = FALSE)
 saveRDS(blastResY98, "blastResY98.rds")
 ```
 
 ### Invertebrate specific output generation:
 ```{r}
-allResults85 <- MetAlPipe::SumRes(blastRes = blastResY85, counts = yAll$counts, taxGroup = "Invertebrates")
 allResults98 <- MetAlPipe::SumRes(blastRes = blastResY98, counts = yAll$counts, taxGroup = "Invertebrates")
-allResults85 <- MetAlPipe::SumRes(blastRes = blastResY85, counts = yAll$counts, taxGroup = "Fish") # delete
 allResults98 <- MetAlPipe::SumRes(blastRes = blastResY98, counts = yAll$counts, taxGroup = "Fish") # delete
 
 # colNames <- colnames(allResults85$TargetGroup)
@@ -128,9 +126,7 @@ allResults98 <- MetAlPipe::SumRes(blastRes = blastResY98, counts = yAll$counts, 
 # colnames(allResults85$TargetGroup) <- colNames
 # colnames(allResults98$TargetGroup) <- colNames
 
-groupNotes85 <- MetAlPipe::MakeNotes(allResults85$TargetGroup)
 groupNotes98 <- MetAlPipe::MakeNotes(allResults98$TargetGroup)
-groupNotes85 <- MetAlPipe::TrimCutoffs(total = 0.0, within = 0.1, minimum = 0, groupNotes85) # trim species based on cutoffs
 groupNotes98 <- MetAlPipe::TrimCutoffs(total = 0.0, within = 0.1, minimum = 0, groupNotes98) # trim species based on cutoffs
 
 AddTaxonomy <- function(countsResNotes) {
@@ -152,20 +148,20 @@ AddTaxonomy <- function(countsResNotes) {
   return(groupTax)
 }
 
-groupTax85 <- AddTaxonomy(groupNotes85)
 groupTax98 <- AddTaxonomy(groupNotes98)
-saveRDS(groupTax85, "groupTax85.rds")
 saveRDS(groupTax98, "groupTax98.rds")
 
-genusRes85 <- aggregate(. ~ Genus + Family + Order + Class + Phylum + Kingdom + Superkingdom, data = groupTax85[,-c(2, 3)], FUN = sum)
-familRes85 <- aggregate(. ~ Family + Order + Class + Phylum + Kingdom + Superkingdom, data = groupTax85[,-c(1, 2, 3)], FUN = sum)
-orderRes85 <- aggregate(. ~ Order + Class + Phylum + Kingdom + Superkingdom, data = groupTax85[,-c(1, 2, 3, 4)], FUN = sum)
-speciRes98 <- groupTax98[, c(2, 3, 1, 4:ncol(groupTax98))]
+nonDataCols <- c("RedList", "Swedish", "Latin", "Genus", "Family", "Order", "Class", "Phylum", "Kingdom", "Superkingdom")
 
-genusRes85 <- genusRes85[order(rowSums(genusRes85[8:ncol(genusRes85)]), decreasing = TRUE),]
-familRes85 <- familRes85[order(rowSums(familRes85[7:ncol(familRes85)]), decreasing = TRUE),]
-orderRes85 <- orderRes85[order(rowSums(orderRes85[6:ncol(orderRes85)]), decreasing = TRUE),]
-speciRes98 <- speciRes98[order(rowSums(speciRes98[10:ncol(speciRes98)]), decreasing = TRUE),]
+speciRes98 <- groupTax98[, c(2, 3, 1, 4:ncol(groupTax98))]
+genusRes98 <- aggregate(. ~ Genus + Family + Order + Class + Phylum + Kingdom + Superkingdom, data = groupTax98[,-c(2, 3)], FUN = sum)
+familRes98 <- aggregate(. ~ Family + Order + Class + Phylum + Kingdom + Superkingdom, data = groupTax98[,-c(1, 2, 3)], FUN = sum)
+orderRes98 <- aggregate(. ~ Order + Class + Phylum + Kingdom + Superkingdom, data = groupTax98[,-c(1, 2, 3, 4)], FUN = sum)
+
+speciRes98 <- speciRes98[order(rowSums(speciRes98[, !(colnames(speciRes98) %in% nonDataCols)]), decreasing = TRUE),]
+genusRes98 <- genusRes98[order(rowSums(genusRes98[, !(colnames(genusRes98) %in% nonDataCols)]), decreasing = TRUE),]
+familRes98 <- familRes98[order(rowSums(familRes98[, !(colnames(familRes98) %in% nonDataCols)]), decreasing = TRUE),]
+orderRes98 <- orderRes98[order(rowSums(orderRes98[, !(colnames(orderRes98) %in% nonDataCols)]), decreasing = TRUE),]
 
 # Red list, optional and requires Dyntaxa data:
 GetRedStatus <- function(searchNames, taxFile = "../../../../../random/dyntaxa_data/Taxon.csv", redFile = "../../../../../random/dyntaxa_data/SpeciesDistribution.csv") {
@@ -185,7 +181,7 @@ GetRedStatus <- function(searchNames, taxFile = "../../../../../random/dyntaxa_d
 
 speciRes98 <- cbind(RedList = GetRedStatus(speciRes98$Latin), speciRes98)
 
-saveRDS(list(Species = speciRes98, Genera = genusRes85, Families = familRes85, Orders = orderRes85), "allResultsInv.rds")
+saveRDS(list(Species = speciRes98, Genera = genusRes98, Families = familRes98, Orders = orderRes98), "allResultsInv.rds")
 ```
 
 # Rstudio functions:
@@ -270,11 +266,9 @@ primerSeqs <- sum(out[, 1])
 primerSeqs / sum(rawSeqs) # ratio of sequences left after primer trimming and filtration
 
 groupSeqs98 <- sum(groupTax98[, -c(1:9)])
-groupSeqs85 <- sum(groupTax85[, -c(1:9)])
 groupSeqs98 / primerSeqs # ratio of filtered sequences belonging to target group
-groupSeqs85 / primerSeqs # ratio of filtered sequences belonging to target group
 
-sampleMetaData <- list(rawSeqs = rawSeqs, primerSeqs = primerSeqs, groupSeqs98 = groupSeqs98, groupSeqs85 = groupSeqs85)
+sampleMetaData <- list(rawSeqs = rawSeqs, primerSeqs = primerSeqs, groupSeqs98 = groupSeqs98)
 saveRDS(sampleMetaData, "sampleMetaDataInv.rds")
 ```
 
@@ -283,9 +277,9 @@ saveRDS(sampleMetaData, "sampleMetaDataInv.rds")
 library(writexl)
 
 ### Generate excel-sheets with counts and taxonomy:
-writexl::write_xlsx(x = genusRes85, paste0("Projekt_", projId, "_sekvensantal_85id_släkten.xlsx"))
-writexl::write_xlsx(x = familRes85, paste0("Projekt_", projId, "_sekvensantal_85id_familjer.xlsx"))
-writexl::write_xlsx(x = orderRes85, paste0("Projekt_", projId, "_sekvensantal_85id_ordningar.xlsx"))
+writexl::write_xlsx(x = genusRes98, paste0("Projekt_", projId, "_sekvensantal_98id_släkten.xlsx"))
+writexl::write_xlsx(x = familRes98, paste0("Projekt_", projId, "_sekvensantal_98id_familjer.xlsx"))
+writexl::write_xlsx(x = orderRes98, paste0("Projekt_", projId, "_sekvensantal_98id_ordningar.xlsx"))
 writexl::write_xlsx(x = speciRes98, paste0("Projekt_", projId, "_sekvensantal_98id_arter.xlsx"))
 
 ### Generate ASV table:
