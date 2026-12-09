@@ -143,21 +143,14 @@ sampleMetaData <- readRDS("sampleMetaDataInv.rds")
 rawSeqs <- sampleMetaData$rawSeqs
 primerSeqs <- sampleMetaData$primerSeqs
 groupSeqs98 <- sampleMetaData$groupSeqs98
-# groupSeqs85 <- sampleMetaData$groupSeqs85
 groupResults <- readRDS("allResultsInv.rds")
 groupSpecies <- groupResults$Species # the only taxonomic source used in this report
 
 nonDataCols <- c("RedList", "Swedish", "Latin", "Genus", "Family", "Order", "Class", "Phylum", "Kingdom", "Superkingdom")
 groupSpecies <- sortColsNumerically(groupSpecies, skipCols = nonDataCols)
 
-# groupData <- cbind(groupData[, c(1, 2)], groupData[, -c(1, 2)][, order(as.numeric(gsub("[^0-9]+", "", colnames(groupData)[-c(1, 2)])))])
-# groupSpecies <- cbind(groupData$Latin, groupData$Swedish)
-# colnames(groupSpecies) <- c("Latin", "Svenska")
-
 # lägg in figurer över ASV-diversitet?
-
 # add a settings file and generate everything outside of this document?
-
 
 # Number of distinct taxa at each rank, ignoring unassigned ("unknown") ranks
 CountRank <- function(x) length(unique(x[!is.na(x) & x != "unknown"]))
