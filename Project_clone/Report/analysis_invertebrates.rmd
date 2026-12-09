@@ -18,8 +18,8 @@ knitr::knit_engines$set(python = reticulate::eng_python)
 projId <- "XXX_202X"
 
 # Collect sample paths and names. Duplicate line once per primer:
-primer1 <- CollectData("../Filtered_data", prefix = "IBA")
-primer1 <- CollectData("./Project_clone/Filtered_data", prefix = "COI") # positron
+primer1 <- CollectData("../Filtered_data", prefix = "COI")
+# primer1 <- CollectData("./Project_clone/Filtered_data", prefix = "COI") # positron
 
 # Edit sample names:
 primer1$Samples
@@ -70,13 +70,13 @@ RemoveNUMTSequencesCOI <- function(countsObject, geneticCodeType = "invertebrate
   countsObject[, !isNumt, drop = FALSE]
 }
 
-dada2Counts <- RemoveNUMTSequencesCOI(dada2Counts, geneticCodeType = "invertebrate") # flag and remove NUMT sequences
+# dada2Counts <- RemoveNUMTSequencesCOI(dada2Counts, geneticCodeType = "invertebrate") # flag and remove NUMT sequences
 
 ZeroOutLowCounts <- function(countsObject, minimumReads = 5) {
   lessThanThreshold <- countsObject > 0 & countsObject < minimumReads
   message(sum(lessThanThreshold), " instances of sequences being zeroed out in individual samples.")
   countsObject[lessThanThreshold] <- 0
-  message(sum(colSums(countsObject) > 0), " out of ", ncol(countsObject), " ASVs zeroed out completely and dropped.")
+  message(sum(colSums(countsObject) == 0), " out of ", ncol(countsObject), " ASVs zeroed out completely and dropped.")
   countsObject <- countsObject[, colSums(countsObject) > 0]
   return(countsObject)
 }
@@ -110,10 +110,8 @@ ExportFasta(yAll, paste0("y_", projId, primer1$Prefix, ".fa"), minLength = 30, m
 data(compactNameDump, package = "MetAlPipe")
 data(compactNodeDump, package = "MetAlPipe")
 
-# Parse BLAST results, by default two levels are kept: minimum 85% identity for genera/families/orders and 98% for species. Both need at least 80% coverage per hit (use filterConcatenated = TRUE if dada2 was run with justConcatenate = TRUE):
-blastResY85 <- MetAlPipe::BlastParse(yAll, paste0("y_", projId, primer1$Prefix, ".out"), minIdentity = 85, minCoverage = 80, excludeWithHit = "Wolbachia", filterConcatenated = TRUE)
+# Parse BLAST results, by default a minimum of 98% identity and 80% coverage is required to keep a hit (use filterConcatenated = TRUE if dada2 was run with justConcatenate = TRUE):
 blastResY98 <- MetAlPipe::BlastParse(yAll, paste0("y_", projId, primer1$Prefix, ".out"), minIdentity = 98, minCoverage = 80, excludeWithHit = "Wolbachia", filterConcatenated = TRUE)
-saveRDS(blastResY85, "blastResY85.rds")
 saveRDS(blastResY98, "blastResY98.rds")
 ```
 
