@@ -71,7 +71,7 @@ primerVar <- list(citation = "[@miya2015mifish;@wang2023vertu]", index = c(2, 13
 # primerVar <- list(citation = "[@prie2021environmental;@zieritz2012identifying]", index = c(3, 11)) # ITS & 16s (mussels)
 # primerVar <- list(citation = "[@valentini2016next]", index = c(14)) # batra (amphibians)
 # primerVar <- list(citation = "[@elbrecht2019validation]", index = c(8)) # IBA (insects)
-# primerVar <- list(citation = "[@vamos2017short]", index = c(16)) # EPT (insects)
+# primerVar <- list(citation = "[@vamos2017short]", index = c(15)) # EPT (insects)
 ```
 
 \begin{titlepage}
@@ -100,7 +100,7 @@ NATURHISTORISKA RIKSMUSEET • FORSKAR, BEVARAR OCH FÖRKLARAR • NRM.SE \\
 	%	Author name and information
 	%------------------------------------------------
 	\center
-	\includegraphics[width=0.9\textwidth]{./NRM_figures/nrm-logo-staende-svensk-fullfarg.pdf}
+	\includegraphics[width=0.4\textwidth]{./NRM_figures/nrm-logo-staende-svensk-fullfarg.pdf}
 	\vspace{2cm}
 	%\parbox[t]{0.93\textwidth}{ % Box to inset this section slightly
 	%	\raggedleft % Right align the text
@@ -249,37 +249,65 @@ kable(tableSpecies, "latex",
       column_spec(1, italic = TRUE)
 ```
 
-```{r fig1, fig.height=14, fig.width=11, echo=FALSE, fig.cap=paste0("Fördelning i procent av antal sekvenser från olika arter av ", targetGroup, " i proverna detekterade med hjälp av primer ", primerName1, ". Den översta stapeln \'Totalt\' visar en sammanslagning av alla dessa sekvenser från alla prover.")}
-# if figure is too tall or short, change to either fig.height=7 or fig.height=14 on above line
-library(MetAlPipe)
+```{r orderPalette, include=FALSE}
+# One fixed colour per order (alphabetical assignment) shared by all figures
+allTaxa <- sort(unique(na.omit(groupData$Swedish))) # only one primer
+# orderPalette <- setNames(rep_len(MetAlPipe:::color25, length(allOrders)), allOrders)
+plotPalette <- setNames(MetAlPipe:::color25[1:length(allTaxa)], allTaxa)
+```
+
+```{r fig1, fig.height=8.5, fig.width=6.7, echo=FALSE, fig.cap=paste0("Fördelning i procent av antal sekvenser från olika arter av ", targetGroup, " i proverna detekterade med hjälp av primer ", primerName1, ". Den översta stapeln \'Totalt\' visar en sammanslagning av alla dessa sekvenser från alla prover.")}
+# if figure is too tall, change to fig.height=4 on above line
+library(ggplot2)
+
+FractionPlotGG <- function(data, species, col) {
+  props <- prop.table(as.matrix(data), margin = 2) * 100
+  df <- data.frame(
+    Prov = factor(rep(colnames(props), each = nrow(props)), levels = colnames(props)),
+    Taxon = factor(rep(species, times = ncol(props)), levels = unique(species)),
+    Pct = as.vector(props)
+  )
+  ggplot(df, aes(x = Pct, y = Prov, fill = Taxon)) +
+    geom_col(position = position_stack(reverse = TRUE), width = 0.9) +
+    scale_fill_manual(values = col, name = NULL) +
+    scale_x_continuous(expand = expansion(mult = c(0, 0.02))) +
+    labs(x = "Andel (%)", y = NULL) +
+    theme_minimal(base_size = 10) +
+    theme(panel.grid.major.y = element_blank(), legend.position = "bottom",
+    # theme(panel.grid.major.y = element_blank(), legend.position = "right",
+          axis.text.y = element_text(size = 8, face = "bold"))
+}
 
 # Prepare the count data:
-groupCounts <- groupData[, -c(1:2), drop = FALSE]
+groupCounts <- groupData
+groupCounts$Swedish[is.na(groupCounts$Swedish)] <- " "
+rownames(groupCounts) <- groupCounts$Swedish
+groupCounts <- groupCounts[, -c(1:2), drop = FALSE]
 groupCounts <- groupCounts[, rev(seq_along(groupCounts))] # reverse order of samples
 if(ncol(groupCounts) > 1) { # if more than one sample, add a total of all samples to the plot
   groupCounts <- cbind(Totalt = rowSums(groupCounts), groupCounts)
 }
-figureSpecies <- data.frame(groupSpecies)$Svenska # change Svenska to Latin if needed
 
 # Plot:
-FractionPlot(data = groupCounts, species = figureSpecies, col = MetAlPipe:::color25, inset = c(-0.3, 0.01))
+FractionPlotGG(groupCounts, rownames(groupCounts), plotPalette)
 ```
 
-```{r fig2, fig.height=14, fig.width=11, echo=FALSE, fig.cap=paste0("Fördelning i procent av antal sekvenser från olika arter av ", targetGroup, " i proverna detekterade med hjälp av primer ", primerName2, ". Den översta stapeln \'Totalt\' visar en sammanslagning av alla dessa sekvenser från alla prover.")}
+```{r fig2, fig.height=8.5, fig.width=6.7, echo=FALSE, fig.cap=paste0("Fördelning i procent av antal sekvenser från olika arter av ", targetGroup, " i proverna detekterade med hjälp av primer ", primerName2, ". Den översta stapeln \'Totalt\' visar en sammanslagning av alla dessa sekvenser från alla prover.")}
 # if figure is too tall or short, change to either fig.height=7 or fig.height=14 on above line
 
 if("allResults2.rds" %in% list.files(".")) { 
-  library(MetAlPipe)
   # Prepare the count data:
-  groupCounts2 <- groupData2[, -c(1:2), drop = FALSE]
+  groupCounts2 <- groupData2
+  groupCounts2$Swedish[is.na(groupCounts2$Swedish)] <- " "
+  rownames(groupCounts2) <- groupCounts2$Swedish
+  groupCounts2 <- groupCounts2[, -c(1:2), drop = FALSE]
   groupCounts2 <- groupCounts2[, rev(seq_along(groupCounts2))] # reverse order of samples
   if(ncol(groupCounts2) > 1) { # if more than one sample, add a total of all samples to the plot
     groupCounts2 <- cbind(Totalt = rowSums(groupCounts2), groupCounts2)
   }
-  figureSpecies2 <- data.frame(groupSpecies2)$Svenska # change Svenska to Latin if needed
   
   # Plot:
-  FractionPlot(data = groupCounts2, species = figureSpecies2, col = MetAlPipe:::color25, inset = c(-0.3, 0.01))
+  FractionPlotGG(groupCounts2, rownames(groupCounts2), plotPalette)
 }
 ```
 
