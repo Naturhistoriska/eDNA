@@ -348,7 +348,7 @@ if(ncol(groupCounts) > 1) { # if more than one sample, add a total of all sample
 FractionPlotGG(groupCounts, orderNames, orderPalette)
 ```
 
-```{r fig2, echo=FALSE, fig.height=figHeight, fig.width=6.7, fig.cap=paste0("Mångfald av ", targetGroup, " i ", sampleWordDefinitive, ", beräknad på samtliga identifierade taxa. Från vänster: antal detekterade taxa, uppdelat på ordning; Shannons diversitetsindex (H'); Simpsons diversitetsindex (1 - D); samt antal identifierade sekvenser i varje prov (k = tusen), som visar sekvenseringsdjup. Ett högre diversitetsindex indikerar större mångfald i provet. Indexen bygger på antal sekvenser och bör ses som semikvantitativa då metabarcodingdata har en koppling men ej ett 1:1-förhållande till biomassa.")}
+```{r fig2, echo=FALSE, fig.height=figHeight, fig.width=6.7, fig.cap=paste0("Mångfald av ", targetGroup, " i ", sampleWordDefinitive, ", beräknad på samtliga identifierade taxa. Från vänster: antal detekterade taxa, uppdelat på ordning; Shannons diversitetsindex (H'); samt antal identifierade sekvenser i varje prov (k = tusen), som visar sekvenseringsdjup. Ett högre diversitetsindex indikerar större mångfald i provet. Indexet bygger på antal sekvenser och bör ses som semikvantitativt då metabarcodingdata har en koppling men ej ett 1:1-förhållande till biomassa.")}
 library(ggplot2)
 
 # Prepare the count data: sequences per order, summed from the species table
@@ -370,17 +370,12 @@ richnessByOrder$Index <- "Antal taxa"
 
 # Diversity indices from sequence counts of all taxa
 shannon <- apply(speciesCounts, 2, function(x) { p <- x[x > 0] / sum(x); -sum(p * log(p)) })
-simpson <- apply(speciesCounts, 2, function(x) { p <- x / sum(x); 1 - sum(p^2) })
-diversity <- data.frame(
-  Prov = rep(colnames(speciesCounts), 2),
-  Index = rep(c("Shannon (H')", "Simpson (1 - D)"), each = ncol(speciesCounts)),
-  Value = c(shannon, simpson)
-)
+diversity <- data.frame(Prov = colnames(speciesCounts), Index = "Shannon (H')", Value = shannon)
 
 # Identified sequences per sample (sum of the species table), in thousands
 depth <- data.frame(Prov = colnames(speciesCounts), Index = "Sekvenser (k)", Value = colSums(speciesCounts) / 1e3)
 
-indexLevels <- c("Antal taxa", "Shannon (H')", "Simpson (1 - D)", "Sekvenser (k)")
+indexLevels <- c("Antal taxa", "Shannon (H')", "Sekvenser (k)")
 richnessByOrder$Index <- factor(richnessByOrder$Index, levels = indexLevels)
 diversity$Index <- factor(diversity$Index, levels = indexLevels)
 depth$Index <- factor(depth$Index, levels = indexLevels)
@@ -395,7 +390,7 @@ stripes$ymax <- stripes$ymin + 1
 ggplot() +
   geom_rect(data = stripes, aes(ymin = ymin, ymax = ymax), xmin = -Inf, xmax = Inf, fill = "grey90") +
   geom_col(data = richnessByOrder, aes(x = Value, y = Prov, fill = Order), width = 0.8) +
-  geom_point(data = diversity, aes(x = Value, y = Prov), size = 1.2) +
+  geom_point(data = diversity, aes(x = Value, y = Prov), size = 1.8) +
   geom_col(data = depth, aes(x = Value, y = Prov), width = 0.8, fill = "grey40") +
   facet_grid(. ~ Index, scales = "free_x") +
   # Sample names on both sides
@@ -409,7 +404,6 @@ ggplot() +
         panel.grid.major.y = element_blank(),
         legend.position = "bottom")
 ```
-
 
 ```{r fig3, echo=FALSE, fig.height=8.5, fig.width=6.7, fig.cap=paste0("Relativ förekomst av ", nTopString, "taxa av ", targetGroup, " över ", sampleWordDefinitive, ". Färgen visar andelen av provets sekvenser (log10-skala, grå = ej detekterad). Taxa är grupperade efter ordning och sorterade efter totalt antal sekvenser.")}
 library(ggplot2)
