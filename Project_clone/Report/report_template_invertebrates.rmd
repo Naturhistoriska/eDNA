@@ -61,7 +61,8 @@ primerName1 <- "COI"
 
 # References (uncomment the appropriate choice):
 primerVar <- list(citation = "[@elbrecht2019validation]", index = c(8)) # IBA (insects)
-# primerVar <- list(citation = "[@vamos2017short]", index = c(16)) # EPT (insects)
+# primerVar <- list(citation = "[@vamos2017short]", index = c(15)) # EPT (insects)
+# primerVar <- list(citation = "[@takenaka2023development]", index = c(16)) # mtinsect (insects)
 
 # Other primers:
 # primerVar <- list(citation = "[@miya2015mifish]", index = c(2)) # mifish
