@@ -573,13 +573,16 @@ ggplot(distData, aes(x = Prov1, y = Prov2, fill = Avstand)) +
 \newpage
 
 ## Sammanfattning
-Undersökning med eDNA på `r samplesNo` vatten`r sampleWord` har identifierat sekvenser
-från `r speciesNo` olika arter av `r targetGroup`. Vår bedömning är att
-de detekterade arterna med stor sannolikhet finns närvarande i `r sampleWordDefinitive`, men då eDNA är indirekta spår innebär det inte nödvändigtvis att det uppsamplade DNAt kommer från individer som lever på provtagen lokal. Vidare innebär ett negativt resultat (alltså arter som inte detekterades) inte
-nödvändigtvis att dessa arter är frånvarande. Vi vill även påpeka att
-DNA rör sig med vatten och att en eventuell lokal uppströms kan påverka vilka
-arter som detekteras vid en lokal nedströms. Detta kan vara värt att ha i åtanke
-vid tolkning av inventeringsresultat från eDNA.
+Undersökning med eDNA på `r samplesNo` `r sampleWord` har identifierat sekvenser
+från `r speciesNo` olika arter av `r targetGroup`. Vår bedömning är att de
+detekterade arterna med stor sannolikhet finns närvarande i
+`r sampleWordDefinitive`, men då eDNA är indirekta spår innebär det inte
+nödvändigtvis att insamlat DNA kommer från individer som lever på provtagen
+lokal. Vidare innebär ett negativt resultat (alltså arter som inte detekterades)
+inte nödvändigtvis att dessa arter är frånvarande. Vi vill även påpeka att DNA
+rör sig med vatten och att en eventuell lokal uppströms kan påverka vilka arter
+som detekteras vid en lokal nedströms. Detta kan vara värt att ha i åtanke vid
+tolkning av inventeringsresultat från eDNA.
 
 ## Projektinformation
 Analysdata och resultat lagras tills vidare hos NRM och är open access. Vid
