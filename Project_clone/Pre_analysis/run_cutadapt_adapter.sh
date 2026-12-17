@@ -13,7 +13,7 @@ python3 cutadapt_adapter.py --primer_f AAACTCGTGCCAGCCACC --primer_r GGGTATCTAAT
 # - EPT insect primers:
 # python3 cutadapt_adapter.py --primer_f GGDACWGGWTGAACWGTWTAYCCHCC --primer_r CAAACAAATARDGGTATTCGDTY --sequenced_by bmk --linked no --reverse_flag yes --out_prefix EPT | tee cutadapt_log_EPT.out 
 
-# - mtinsect 12S insect primers:
+# - mtinsect 16S insect primers:
 # python3 cutadapt_adapter.py --primer_f GGACGAGAAGACCCTWTAGA --primer_r ATCCAACATCGAGGTCGCAA --sequenced_by bmk --linked no --reverse_flag no --out_prefix mtinsect | tee cutadapt_log.out
 
 # - batra amphibian primers:
